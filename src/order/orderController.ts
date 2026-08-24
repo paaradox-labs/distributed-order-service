@@ -106,9 +106,17 @@ export class OrderController {
       _id: newOrder[0].customerId,
     });
 
+    // A fresh create returns a Mongoose document while an idempotent retry
+    // returns the stored plain object. Spreading a raw document copies its
+    // internal ($__) state, which holds the transaction session and leads to
+    // circular references (MongoClient -> sessionPool -> client) when the
+    // message is JSON.stringify'ed below. Normalize to a plain object first.
+    const savedOrder =
+      "toObject" in newOrder[0] ? newOrder[0].toObject() : newOrder[0];
+
     const brokerMessage = {
     event_type: OrderEvents.ORDER_CREATE,
-    data: { ...newOrder[0], customerId: customer },
+    data: { ...savedOrder, customerId: customer },
     }
 
     if (paymentMode === PaymentMode.CARD){

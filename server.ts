@@ -17,7 +17,7 @@ const startServer = async () => {
     await broker.connectProducer() 
     await broker.connectConsumer()
     
-    await broker.consumeMessage(["product", "topping"], false)
+    await broker.consumeMessage(["product", "topping"], true)
 
     app
       .listen(PORT, () => console.log(`Listening on port ${PORT}`))
