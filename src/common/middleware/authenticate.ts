@@ -11,18 +11,18 @@ export default expressjwt({
     rateLimit: true,
   }) as GetVerificationKey,
   algorithms: ["RS256"],
+  issuer: "auth-service",
   getToken(req: Request) {
     const authHeader = req.headers.authorization;
-
-    // Bearer eyjllsdjfljlasdjfljlsadjfljlsdf
-    if (authHeader && authHeader.split(" ")[1] !== "undefined") {
-      const token = authHeader.split(" ")[1];
-      if (token) {
+    if (typeof authHeader === "string") {
+      const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
+      const token = match?.[1]?.trim();
+      if (token && token !== "undefined") {
         return token;
       }
     }
 
-    const { accessToken } = req.cookies as AuthCookie;
-    return accessToken;
+    const cookies = req.cookies as Partial<AuthCookie> | undefined;
+    return cookies?.accessToken || undefined;
   },
 });
