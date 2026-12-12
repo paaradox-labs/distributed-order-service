@@ -115,21 +115,21 @@ export class KafkaBroker implements MessageBroker {
 
         await this.consumer.run({
             eachMessage: async({topic, partition, message}: EachMessagePayload) => {
-                // Just logging out the values for dev terminal
-                console.log({
-                    value: message.value.toString(),
-                    topic,
-                    partition
-                });
-                switch(topic) {
-                    case "product":
-                        await handleProductUpdate(message.value.toString())
-                        return
-                    case "topping":
-                        await handleToppingUpdate(message.value.toString())
-                        return
-                    default:
-                        console.log("Doing nothing");
+                if (!message.value) return;
+                const rawValue = message.value.toString();
+                try {
+                    switch(topic) {
+                        case "product":
+                            await handleProductUpdate(rawValue)
+                            return
+                        case "topping":
+                            await handleToppingUpdate(rawValue)
+                            return
+                        default:
+                            return
+                    }
+                } catch (err) {
+                    console.error(`Failed to handle ${topic} message on partition ${partition}`, err instanceof Error ? err.message : String(err));
                 }                
             }
         })
