@@ -1,12 +1,30 @@
 import Stripe from "stripe";
-import { CustomMetaData, PaymentGW, PaymentOptions, VerifiedSession } from "./paymentTypes.js";
+import { CustomMetaData, PaymentGW, PaymentOptions, VerifiedSession, VerifiedWebhookEvent } from "./paymentTypes.js";
 import config from "config"
 
 export class StripeGateway implements PaymentGW {
     private stripe: Stripe
+    private webhookSecret: string | undefined
 
     constructor() {
         this.stripe = new Stripe(config.get("stripe.secretKey"))
+        this.webhookSecret = config.has("stripe.webhookSecret")
+            ? config.get<string>("stripe.webhookSecret")
+            : undefined
+    }
+
+    verifyWebhook(payload: Buffer | string, signature: string): VerifiedWebhookEvent {
+        if (!this.webhookSecret) {
+            throw new Error("Stripe webhook secret is not configured")
+        }
+        if (!signature) {
+            throw new Error("Missing Stripe signature")
+        }
+        return this.stripe.webhooks.constructEvent(
+            payload,
+            signature,
+            this.webhookSecret,
+        ) as unknown as VerifiedWebhookEvent
     }
 
     async createSession(options: PaymentOptions) {

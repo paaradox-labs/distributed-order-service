@@ -25,7 +25,20 @@ export interface VerifiedSession {
     paymentStatus: GatewayPaymentStatus
 }
 
+export interface VerifiedWebhookEvent {
+    id: string;
+    type: string;
+    data: {
+        object: {
+            id?: string;
+            payment_status?: string;
+            metadata?: Record<string, string>;
+        };
+    };
+}
+
 export interface PaymentGW {
     createSession: (options: PaymentOptions) => Promise<PaymentSession>;
     getSession: (id: string) => Promise<VerifiedSession>;
+    verifyWebhook: (payload: Buffer | string, signature: string) => VerifiedWebhookEvent;
 }
